@@ -67,10 +67,18 @@ svg { display: block; flex: none; }
   .os-card:hover { box-shadow: 0 0 0 1.5px #7C5CFA, 0 14px 36px rgba(60, 30, 180, .14); }
 }
 .os-card .mini { width: 100%; aspect-ratio: 16 / 10; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(135deg, #EDE7FF, #F7F5FD 55%, #E3F7EF); overflow: hidden; }
-.os-card .mini .phone { width: 34%; aspect-ratio: 9 / 19; border-radius: 16px; background: #16161A; padding: 3px; transform: translateY(18%); box-shadow: 0 10px 24px rgba(22, 20, 31, .25); }
-.os-card .mini .phone i { display: block; height: 100%; border-radius: 13px; background: linear-gradient(180deg, #CDBDFF, #fff 38%); }
-.os-card.android .mini .phone { border-radius: 12px; }
-.os-card.android .mini .phone i { border-radius: 10px; }
+/* Proporción real: iPhone 16 Pro 71.5 x 149.6 mm, Pixel 8 70.8 x 150.5 mm.
+   Radio en % del ancho/alto para que no se vuelva una píldora en tamaños chicos. */
+.os-card .mini .phone { position: relative; width: 36%; aspect-ratio: 71.5 / 149.6; border-radius: 15% / 7.2%; background: #16161A; padding: 3px; transform: translateY(20%); box-shadow: 0 0 0 1px #3A3A40 inset, 0 10px 24px rgba(22, 20, 31, .25); }
+.os-card .mini .phone i { display: block; height: 100%; border-radius: 12.5% / 6%; background: linear-gradient(180deg, #CDBDFF, #fff 38%); }
+.os-card.android .mini .phone { aspect-ratio: 70.8 / 150.5; border-radius: 11% / 5.2%; }
+.os-card.android .mini .phone i { border-radius: 9% / 4.2%; }
+/* Botones laterales: iPhone acción + volumen a la izquierda y power a la derecha; Pixel todo a la derecha */
+.os-card .mini .phone::before, .os-card .mini .phone::after { content: ""; position: absolute; width: 2px; background: #2A2A30; border-radius: 2px; }
+.os-card .mini .phone::before { left: -2px; top: 15%; height: 27%; background: linear-gradient(#2A2A30 0 14%, transparent 14% 26%, #2A2A30 26% 59%, transparent 59% 67%, #2A2A30 67%); }
+.os-card .mini .phone::after { right: -2px; top: 24%; height: 13%; }
+.os-card.android .mini .phone::before { left: auto; right: -2px; top: 33%; height: 15%; background: #2A2A30; }
+.os-card.android .mini .phone::after { top: 19%; height: 8%; }
 .os-card b { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .os-card small { display: block; margin-top: 2px; color: #6E6E7A; font-size: 13px; line-height: 1.4; }
 .os-card .detected { position: absolute; top: 14px; right: 14px; padding: 4px 9px; border-radius: 999px; background: #16161A; color: #fff; font-size: 11px; font-weight: 500; }
@@ -81,7 +89,7 @@ svg { display: block; flex: none; }
   .os-grid { grid-template-columns: 1fr; }
   .os-card { flex-direction: row; align-items: center; padding: 12px; border-radius: 24px; }
   .os-card .mini { width: 92px; flex: none; aspect-ratio: 1; border-radius: 16px; }
-  .os-card .mini .phone { width: 40%; }
+  .os-card .mini .phone { width: 44%; padding: 2px; }
 }
 
 /* ───────────────────────── Stage / device ───────────────────────── */
@@ -624,8 +632,8 @@ body.full .tabbar { bottom: calc(var(--home-h) + 4px); }
 /* Launcher mini devices: screen content so the phone reads at small sizes */
 .os-card .mini .phone i { position: relative; background: linear-gradient(180deg, #E4DAFF, #fff 42%); }
 .os-card .mini .phone i::before { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 9%; border-radius: 999px; background: #7C5CFA; box-shadow: 0 -22px 0 -2px #fff, 0 -22px 0 -1px rgba(22, 20, 31, .06); }
-.os-card .mini .phone i::after { content: ""; position: absolute; top: 4%; left: 34%; right: 34%; height: 4.5%; border-radius: 999px; background: #16161A; }
-.os-card.android .mini .phone i::after { left: 46%; right: 46%; height: auto; aspect-ratio: 1; }
+.os-card .mini .phone i::after { content: ""; position: absolute; top: 2.6%; left: 34.5%; right: 34.5%; aspect-ratio: 3.4 / 1; border-radius: 999px; background: #16161A; }
+.os-card.android .mini .phone i::after { top: 2.4%; left: 46.5%; right: 46.5%; aspect-ratio: 1; }
 .acct-row .a-title, .acct-row .a-sub { display: block; }
 
 /* Skeleton loader between biometrics and the result */
