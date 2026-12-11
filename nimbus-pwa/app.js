@@ -178,7 +178,7 @@
     note: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
     airdrop: '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 1 1 7.6 0"/><path d="M5.4 18.6a9.4 9.4 0 1 1 13.2 0"/>',
     nearby: '<path d="M12 3 6 9l6 6 6-6z"/><path d="m6 15 6 6 6-6"/>',
-    fingerprint: '<path d="M6.8 6.2A7.6 7.6 0 0 1 19.6 11.6v1"/><path d="M4.4 10.2a7.5 7.5 0 0 1 .8-2"/><path d="M8.4 19.6c.9-1.8 1.4-4 1.4-6.6a2.2 2.2 0 0 1 4.4 0c0 1.3-.1 2.6-.3 3.8"/><path d="M12 13c0 3.3-.8 6-2.1 8"/><path d="M4.8 15.6c.7-1.3 1-2.8 1-4.6a6.2 6.2 0 0 1 12.2-1.4"/><path d="M17.6 16.2c-.3 1.4-.7 2.7-1.3 3.9"/><path d="M14.4 20.6c.3-.6.6-1.3.8-2"/>',
+    fingerprint: '<path d="M4.2 8.1A9 9 0 0 1 19.8 8.1"/><path d="M6.5 18.6v-6a5.5 5.5 0 0 1 11 0v2.9"/><path d="M10 21.4v-8.8a2 2 0 0 1 4 0v5.4"/>',
   };
   const ic = (name, size = 24, sw = 1.75) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
 
@@ -619,6 +619,10 @@
     const v = makeView(rootName);
     stackEl.appendChild(v.el);
     views.push(v);
+    sheetEl.style.transition = 'none';
+    setDetent(rootName);
+    void sheetEl.offsetHeight;
+    sheetEl.style.transition = '';
     sheetEl.setAttribute('aria-label', v.title || 'Sheet');
     appEl.classList.add('sheet-open');
     $('.page', appEl).setAttribute('aria-hidden', 'true');
@@ -702,6 +706,13 @@
 
   // ───────────────────────── Views ─────────────────────────
   function head({ left, title, right }) {
+    if (isIOS()) {
+      // iOS 26: circular Liquid Glass buttons. Cancel = xmark, back = chevron, confirm = tinted checkmark.
+      const gl = left === 'cancel' || left === 'close' ? `<button class="glass-btn" data-act="${left === 'cancel' ? 'cancel' : 'closeSheet'}" aria-label="${left === 'cancel' ? 'Cancel' : 'Close'}">${ic('x', 20, 2.2)}</button>`
+        : left ? `<button class="glass-btn" data-act="back" aria-label="Back to ${left}">${ic('chevL', 22, 2.4)}</button>` : '';
+      const gr = right ? `<button class="glass-btn prominent" data-act="${right.act}" aria-label="${right.label}" ${right.disabled ? 'disabled aria-disabled="true"' : ''}>${ic('check', 22, 2.6)}</button>` : '';
+      return `<header class="view-head"><div class="vh-left">${gl}</div><div class="vh-title" tabindex="-1" role="heading" aria-level="2">${title || ''}</div><div class="vh-right">${gr}</div></header>`;
+    }
     const l = left === 'cancel' ? (isIOS() ? `<button class="nav-btn" data-act="cancel">Cancel</button>` : '')
       : left === 'close' ? `<button class="nav-btn icon" data-act="${isIOS() ? 'closeSheet' : 'back'}" aria-label="Close">${ic('x', 22)}</button>`
       : left ? (isIOS() ? `<button class="nav-btn" data-act="back" aria-label="Back to ${left}">${ic('chevL', 22, 2.2)}<span>${left}</span></button>` : `<button class="nav-btn icon" data-act="back" aria-label="Back">${ic('arrowL', 24)}</button>`)
@@ -719,8 +730,18 @@
     ready: { title: 'Your PDF is ready', render: renderReady, terminal: true, centered: true, onEnter: () => animateSuccess(topView().el) },
     error: { title: "We couldn't create your PDF", render: renderError, terminal: true, centered: true, onEnter: () => animateError(topView().el) },
     async: { title: "We're preparing your PDF", render: renderAsync, terminal: true, centered: true, onEnter: () => animateInfo(topView().el) },
+    skeleton: { title: 'Preparing', render: renderSkeleton, terminal: true, centered: true },
     settings: { title: 'Prototype settings', render: renderSettings },
   };
+
+  // iOS 26 detents: partial-height sheets float inset with concentric corners on glass;
+  // full-height sheets attach to the screen edges and turn opaque.
+  const FLOATING = new Set(['export', 'account', 'settings']);
+  function setDetent(name) {
+    const floating = isIOS() && FLOATING.has(name);
+    sheetEl.classList.toggle('floating', floating);
+    appEl.classList.toggle('sheet-large', !floating);
+  }
 
   function makeView(name) {
     const def = VIEWS[name];
@@ -755,17 +776,18 @@
     stackEl.appendChild(v.el);
     views.push(v);
     pushNav((instant) => popViewInternal(instant));
+    const wasFloating = sheetEl.classList.contains('floating');
+    setDetent(name);
     v.onEnter && v.onEnter();
     announce(v.title);
     if (reduceMotion()) {
       prev.el.style.visibility = 'hidden';
     } else if (isIOS()) {
-      v.el.style.boxShadow = '-12px 0 30px rgba(0,0,0,.08)';
+      const glass = wasFloating && sheetEl.classList.contains('floating');
       await Promise.all([
-        anim(v.el, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' }),
-        anim(prev.el, [{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-30%)', filter: 'brightness(.94)' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' }),
+        anim(v.el, [{ transform: 'translateX(100%)', opacity: glass ? 0 : 1 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' }),
+        anim(prev.el, [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' }),
       ]);
-      v.el.style.boxShadow = '';
     } else {
       await Promise.all([
         anim(prev.el, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-30px)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
@@ -787,12 +809,13 @@
     const prev = topView();
     prev.el.style.visibility = '';
     cur.onLeave && cur.onLeave();
+    setDetent(prev.name);
     if (reduceMotion()) {
       // no motion
     } else if (isIOS()) {
       await Promise.all([
-        anim(cur.el, [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }),
-        anim(prev.el, [{ transform: 'translateX(-30%)', filter: 'brightness(.94)' }, { transform: 'translateX(0)', filter: 'brightness(1)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }),
+        anim(cur.el, [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(100%)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }),
+        anim(prev.el, [{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }),
       ]);
     } else {
       await Promise.all([
@@ -814,12 +837,14 @@
     const v = makeView(name);
     stackEl.appendChild(v.el);
     views[views.length - 1] = v;
+    setDetent(name);
     cur.onLeave && cur.onLeave();
     sheetEl.setAttribute('aria-label', v.title);
-    anim(cur.el, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.98)' }], { duration: 180, easing: 'ease-in' }).then(() => cur.el.remove());
-    await anim(v.el, [{ opacity: 0, transform: 'scale(1.02)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, delay: 80, easing: 'cubic-bezier(.23,1,.32,1)' });
-    v.el.getAnimations().forEach((a) => a.cancel());
+    // Entry animations start before the first paint, so content never shows, hides and re-enters (no blink).
     v.onEnter && v.onEnter();
+    anim(cur.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' }).then(() => cur.el.remove());
+    const fade = reduceMotion() ? null : v.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'backwards' });
+    if (fade) await fade.finished.catch(() => {});
     announce(v.title, name === 'error');
     setTimeout(() => $('.vh-title, h2', v.el)?.focus?.({ preventScroll: true }), 30);
   }
@@ -1099,6 +1124,10 @@
     const ok = await biometric();
     if (!ok) { toast('Verification canceled. Your selection is saved.', { icon: 'info' }); return; }
     const sel = currentSelection();
+    // Skeleton of the next screen while the request starts, so Face ID / fingerprint hands off smoothly.
+    await replaceView('skeleton');
+    await wait(reduceMotion() ? 150 : 700);
+    if (!views.length || topView().name !== 'skeleton') return;
     if (sel.statement) { replaceView('ready'); return; }
     if (sel.big) { replaceView('async'); return; }
     replaceView('generating');
@@ -1143,7 +1172,7 @@
         const acc = ACCOUNTS[state.sheetAccount];
         overlayEl.innerHTML = `<div class="ov-scrim"></div><div class="bio-sheet" role="dialog" aria-modal="true" aria-labelledby="bio-t">
           <h3 id="bio-t">Confirm it's you</h3><div class="bio-sub">Create PDF for ${acc.name} ••${acc.last4}</div>
-          <button class="fp-btn" aria-label="Fingerprint sensor. Tap to confirm"><span class="ring"></span><span class="fp-ic">${ic('fingerprint', 36, 1.6)}</span></button>
+          <button class="fp-btn" aria-label="Fingerprint sensor. Tap to confirm"><span class="ring"></span><span class="fp-ic">${ic('fingerprint', 44, 1.6)}</span></button>
           <div class="bio-hint" aria-live="polite">Touch the fingerprint sensor</div>
           <div class="bio-actions"><button class="use-pin">Use PIN</button><button class="bio-cancel">Cancel</button></div></div>`;
         const scrim = $('.ov-scrim', overlayEl), sh = $('.bio-sheet', overlayEl), fp = $('.fp-btn', overlayEl);
@@ -1267,6 +1296,17 @@
       <span class="f-ic">${ic('doc', 22)}</span><span style="flex:1;min-width:0"><span class="f-name" style="display:block">${esc(sel.file)}</span>
       <span class="f-range" style="display:block">${sel.statement ? 'Nov 1 – Nov 30, 2026' : fmtRange(sel.r.s, sel.r.e)}</span>
       ${pending ? '<span class="progress" style="display:block;margin:10px 0 0"><span class="track" style="display:block"><span class="indet" style="display:block"></span></span></span>' : `<span class="f-meta" style="display:block">${sel.pages} pages · ${sel.kb} KB</span>`}</span></button>`;
+  }
+  function renderSkeleton() {
+    return `${head({ title: '' })}
+      <div class="view-body" aria-busy="true" aria-label="Loading"><div class="result skel-wrap">
+        <span class="skel skel-circle"></span>
+        <span class="skel skel-line" style="width:62%;height:22px;margin-top:24px"></span>
+        <span class="skel skel-line" style="width:78%;margin-top:14px"></span>
+        <span class="skel skel-line" style="width:48%;margin-top:8px"></span>
+        <span class="skel skel-card"></span>
+      </div></div>
+      <div class="view-foot"><span class="skel skel-btn"></span><span class="skel skel-btn" style="margin-top:10px;opacity:.6"></span></div>`;
   }
   function renderReady() {
     cancelJob();
