@@ -1124,11 +1124,8 @@
     const ok = await biometric();
     if (!ok) { toast('Verification canceled. Your selection is saved.', { icon: 'info' }); return; }
     const sel = currentSelection();
-    // Skeleton of the next screen while the request starts, so Face ID / fingerprint hands off smoothly.
-    await replaceView('skeleton');
-    await wait(reduceMotion() ? 150 : 700);
-    if (!views.length || topView().name !== 'skeleton') return;
-    if (sel.statement) { replaceView('ready'); return; }
+    // Statements already exist: no generation, so a short skeleton bridges biometrics and the result.
+    if (sel.statement) { await showResult('ready'); return; }
     if (sel.big) { replaceView('async'); return; }
     replaceView('generating');
     startJob();
@@ -1217,10 +1214,17 @@
       job.status = willFail ? 'failed' : 'done';
       const top = topView();
       const visible = appEl.classList.contains('sheet-open') && top && top.name === 'generating';
-      if (visible) replaceView(willFail ? 'error' : 'ready');
+      if (visible) showResult(willFail ? 'error' : 'ready');
       else toast(willFail ? "We couldn't create your PDF" : 'Your PDF is ready', { icon: willFail ? 'warn' : 'check', action: 'View', onAction: () => openSheetAt(willFail ? 'error' : 'ready') });
       if (!willFail) haptic([20, 50, 20]); else haptic([60, 40, 60]);
     }, 250 + steps.length * 520 + (willFail ? 900 : 150)));
+  }
+  // Progress → skeleton → result: the skeleton covers the hand-off so the result never blinks in.
+  async function showResult(name) {
+    await replaceView('skeleton');
+    await wait(reduceMotion() ? 150 : 650);
+    if (!views.length || topView().name !== 'skeleton') return;
+    replaceView(name);
   }
   function cancelJob() { if (state.job) { state.job.timers.forEach(clearTimeout); state.job = null; } }
   function openSheetAt(name) {
