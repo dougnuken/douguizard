@@ -1,0 +1,23 @@
+{
+  "name": "Nimbus · Download transactions",
+  "short_name": "Nimbus",
+  "description": "Interactive prototype of the Nimbus Download transactions flow for iOS and Android.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F3F9",
+  "theme_color": "#F4F3F9",
+  "lang": "en-US",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Launch iOS", "short_name": "iOS", "url": "./?os=ios", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Launch Android", "short_name": "Android", "url": "./?os=android", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

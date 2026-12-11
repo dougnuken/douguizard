@@ -23,6 +23,8 @@ export default [
       "next-env.d.ts",
       // Copias de trabajo de los agentes: no son código del sitio.
       ".claude/**",
+      // PWA estática del challenge Hibrids (JS plano, sin build).
+      "nimbus-pwa/**",
     ],
   },
 
