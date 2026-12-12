@@ -1,5 +1,5 @@
 /* Nimbus PWA service worker: precache the shell, then cache-first with background refresh. */
-const VERSION = 'nimbus-v7';
+const VERSION = 'nimbus-v9';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './fonts/geist.woff2', './fonts/geist-mono.woff2', './fonts/roboto.woff2',
