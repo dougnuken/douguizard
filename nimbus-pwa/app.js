@@ -776,8 +776,10 @@
     stackEl.appendChild(v.el);
     views.push(v);
     pushNav((instant) => popViewInternal(instant));
+    // The detent is set once when the sheet opens and stays put while navigating inside it,
+    // like a NavigationStack in a sheet: a push is purely horizontal and never resizes the sheet
+    // (resizing during the slide read as a diagonal bottom-to-top move).
     const wasFloating = sheetEl.classList.contains('floating');
-    setDetent(name);
     v.onEnter && v.onEnter();
     announce(v.title);
     if (reduceMotion()) {
@@ -790,7 +792,8 @@
       ]);
     } else {
       await Promise.all([
-        anim(prev.el, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-30px)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
+        // M3 shared axis X: outgoing fades out in the first 30%, incoming fades in after it, so they never overlap.
+        anim(prev.el, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-9px)', offset: .3 }, { opacity: 0, transform: 'translateX(-30px)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
         anim(v.el, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 0, transform: 'translateX(24px)', offset: .3 }, { opacity: 1, transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
       ]);
     }
@@ -809,7 +812,6 @@
     const prev = topView();
     prev.el.style.visibility = '';
     cur.onLeave && cur.onLeave();
-    setDetent(prev.name);
     if (reduceMotion()) {
       // no motion
     } else if (isIOS()) {
@@ -819,7 +821,7 @@
       ]);
     } else {
       await Promise.all([
-        anim(cur.el, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(30px)' }], { duration: 250, easing: 'cubic-bezier(.2,0,0,1)' }),
+        anim(cur.el, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(9px)', offset: .3 }, { opacity: 0, transform: 'translateX(30px)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
         anim(prev.el, [{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 0, offset: .3 }, { opacity: 1, transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }),
       ]);
     }
@@ -837,7 +839,6 @@
     const v = makeView(name);
     stackEl.appendChild(v.el);
     views[views.length - 1] = v;
-    setDetent(name);
     cur.onLeave && cur.onLeave();
     sheetEl.setAttribute('aria-label', v.title);
     // Entry animations start before the first paint, so content never shows, hides and re-enters (no blink).
