@@ -242,9 +242,17 @@
     document.body.classList.toggle('full', isFull());
     const wrap = $('.device-wrap');
     if (!wrap || isFull()) return;
-    const dw = isIOS() ? 393 : 412, dh = isIOS() ? 852 : 915;
-    const s = Math.min((innerHeight - 150) / dh, (innerWidth - 48) / dw, 1);
-    wrap.style.transform = `translateY(-30px) scale(${s.toFixed(3)})`;
+    // Fit the phone (plus its bezel) in the space above the demo bar, so they never overlap.
+    const dw = isIOS() ? 393 : 412, dh = isIOS() ? 852 : 915, bezel = 26;
+    const bar = $('.demo-bar');
+    const barTop = bar ? bar.getBoundingClientRect().top : innerHeight - 70;
+    const top = 24, gap = 24;
+    const avail = Math.max(200, barTop - gap - top);
+    const s = Math.min(avail / (dh + bezel), (innerWidth - 48) / (dw + bezel), 1);
+    // Untransformed center of the wrap (the grid row can grow taller than the window on short screens).
+    const base = wrap.offsetTop + wrap.offsetHeight / 2;
+    const ty = top + avail / 2 - base;
+    wrap.style.transform = `translateY(${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
   }
   addEventListener('resize', applyMode);
 
@@ -469,6 +477,9 @@
 
   function wireShell() {
     appEl.addEventListener('click', onClick);
+    const keepFocus = (e) => { if (e.target.closest('[data-act="customDone"]') && document.activeElement && document.activeElement.matches('.date-field input')) e.preventDefault(); };
+    appEl.addEventListener('pointerdown', keepFocus);
+    appEl.addEventListener('mousedown', keepFocus);
     $('.scrim', appEl).addEventListener('click', () => { if (!sheetBusy) closeAll(); });
     $('.statusbar', appEl).addEventListener('click', () => { if (!isFull()) setOffline(!state.offline, true); });
     $$('.demo-bar button', root).forEach((b) => b.addEventListener('click', () => onDemo(b.dataset.demo)));
@@ -1021,10 +1032,26 @@
         else if (digits.length > 2) out = `${digits.slice(0, 2)}/${digits.slice(2)}`;
         inp.value = out;
         draft.raw = Object.assign({}, draft.raw, { [k]: out });
+        // Update Done / Save while typing, without re-rendering (keeps focus and caret).
+        if (draft.fmt) delete draft.fmt[k];
+        draft[k] = digits.length === 8 ? parseMDY(out) : null;
+        syncCustomConfirm(v);
       });
-      inp.addEventListener('blur', () => commitInput(k, inp.value));
+      inp.addEventListener('blur', (e) => {
+        // If focus is moving to the other date field, keep it there after the re-render.
+        const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.date-field') : null;
+        commitInput(k, inp.value);
+        const nv = views.find((x) => x.name === 'custom');
+        const next = to && nv ? $(`#df-${to.dataset.field}`, nv.el) : null;
+        if (next) next.focus({ preventScroll: true });
+      });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
     });
+  }
+  function syncCustomConfirm(v) {
+    const ok = !!validateDraft();
+    const btn = $('[data-act="customDone"]', v.el);
+    if (btn) { btn.disabled = !ok; if (ok) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true'); }
   }
   function commitInput(k, val) {
     draft.fmt = Object.assign({}, draft.fmt);
